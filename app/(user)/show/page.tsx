@@ -25,6 +25,8 @@ export default function ShowPage() {
   const [isGeneratingImages, setIsGeneratingImages] = useState(false);
   const hasRunRef = useRef(false);
   const hasStartedImageGeneration = useRef(false);
+  const [isEditMode, setIsEditMode] = useState(false); // 是否是编辑模式
+  const [editBookId, setEditBookId] = useState<number | null>(null); // 编辑的书籍 ID
   const { data, loading, run, success } = usePostFormListHooks();
   const { aiCreactPicture, setAiCreactPicture } = useShowPageStore();
   const {
@@ -46,10 +48,32 @@ export default function ShowPage() {
     try {
       const parsed = JSON.parse(decodeURIComponent(payload));
       setBookData(parsed);
+
+      // 检测是否是编辑模式（有 bookId 和 scenes）
+      if (parsed.bookId && parsed.scenes) {
+        setIsEditMode(true);
+        setEditBookId(parsed.bookId);
+        hasRunRef.current = true; // 跳过 AI 生成文字
+        hasStartedImageGeneration.current = true; // 跳过 AI 生成图片
+
+        // 直接使用已有的数据
+        setStoryData({
+          id: parsed.bookId,
+          data: {
+            child_age: parsed.child_age,
+            illustration_style_label: parsed.illustration_style,
+            story_overview: parsed.story_overview,
+            central_idea: parsed.central_idea,
+            themes: parsed.themes,
+            usage: { completion_tokens: 0, prompt_tokens: 0, total_tokens: 0 },
+            scenes: parsed.scenes,
+          },
+        });
+      }
     } catch (e) {
       console.error('解析 payload 失败:', e);
     }
-  }, [payload]); // 只依赖 payload 字符串，不依赖整个 searchParams 对象
+  }, [payload, setStoryData]); // 只依赖 payload 字符串，不依赖整个 searchParams 对象
 
   useEffect(() => {
     if (!bookData || hasRunRef.current) return;
@@ -138,14 +162,32 @@ export default function ShowPage() {
 
   const handleSave = () => {
     if (!storyData) return;
-    // 保存到 localStorage
+
     const savedBooks = localStorage.getItem('myLibrary');
-    const books = savedBooks ? JSON.parse(savedBooks) : [];
-    const newBook = {
-      ...storyData,
-      createdAt: new Date().toISOString(),
-    };
-    books.push(newBook);
+    let books = savedBooks ? JSON.parse(savedBooks) : [];
+
+    if (isEditMode && editBookId) {
+      // 编辑模式：更新原有的书籍
+      books = books.map((book: any) => {
+        if (book.id === editBookId) {
+          return {
+            ...storyData,
+            id: editBookId, // 保持原有 ID
+            updatedAt: new Date().toISOString(),
+            createdAt: book.createdAt, // 保持原有创建时间
+          };
+        }
+        return book;
+      });
+    } else {
+      // 新建模式：添加新书籍
+      const newBook = {
+        ...storyData,
+        createdAt: new Date().toISOString(),
+      };
+      books.push(newBook);
+    }
+
     localStorage.setItem('myLibrary', JSON.stringify(books));
     router.push('/myLibrary');
   };
@@ -247,7 +289,7 @@ export default function ShowPage() {
               onClick={() => handleSave()}
             >
               <SaveIcon className="w-4 h-4" />
-              保存
+              {isEditMode ? '保存并返回' : '保存'}
             </button>
           </div>
         </div>

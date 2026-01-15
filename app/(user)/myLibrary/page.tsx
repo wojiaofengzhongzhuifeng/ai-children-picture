@@ -1,30 +1,104 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useMyLibraryStore } from './_store';
 import { Button } from '@/components/ui/button';
 import {
-  MyLibraryCollect,
   MyLibraryCreate,
   MyLibraryDelete,
   MyLibraryDownload,
   MyLibraryEdit,
-  MyLibraryFavorite,
   MyLibraryPageTotal,
   MyLibraryPictureTotal,
   MyLibraryRead,
-  MyLibraryScreen,
   MyLibrarySearch,
 } from './icon';
-
+import { useRouter } from 'next/navigation';
+import { VerticalAlignBottomOutlined } from '@ant-design/icons';
 export default function MyLibraryPage() {
+  const router = useRouter();
   const { books, setBooks } = useMyLibraryStore();
+  const [searchKeyword, setSearchKeyword] = useState(''); // 搜索关键词
   console.log(`books`, books);
   useEffect(() => {
-    const books = localStorage.getItem('myLibrary');
-    if (books) setBooks(JSON.parse(books));
+    try {
+      const storedBooks = localStorage.getItem('myLibrary');
+      if (storedBooks) {
+        const parsed = JSON.parse(storedBooks);
+        // 确保解析出来的是数组
+        if (Array.isArray(parsed)) {
+          setBooks(parsed);
+        } else {
+          // 数据损坏，清除它
+          localStorage.removeItem('myLibrary');
+          setBooks([]);
+        }
+      }
+    } catch (e) {
+      // JSON 解析失败，清除损坏的数据
+      localStorage.removeItem('myLibrary');
+      setBooks([]);
+    }
   }, []);
 
+  //删除功能
+  const handleDelete = (book: any) => {
+    try {
+      const newBooks = books.filter((item: any) => item.id !== book.id);
+      setBooks(newBooks);
+      localStorage.setItem('myLibrary', JSON.stringify(newBooks));
+    } catch (e) {
+      console.error('删除绘本失败:', e);
+      window.alert('删除绘本失败');
+    }
+  };
+
+  //编辑功能
+  const handleEdit = (book: any) => {
+    // 构建 payload，包含绘本的原始数据
+    const payload = {
+      child_age: book.data.child_age,
+      illustration_style:
+        book.data.illustration_style || book.data.illustration_style_label,
+      themes: book.data.themes,
+      story_overview: book.data.story_overview,
+      central_idea: book.data.central_idea,
+      // 传递已有的场景数据，用于编辑恢复
+      scenes: book.data.scenes,
+      bookId: book.id, // 传递 bookId 用于更新而不是新建
+    };
+    const encodedPayload = encodeURIComponent(JSON.stringify(payload));
+    router.push(`/show?payload=${encodedPayload}`);
+  };
+
+  //搜索功能
+  const handleSearch = (search: string) => {
+    setSearchKeyword(search);
+
+    try {
+      const storedBooks = localStorage.getItem('myLibrary');
+      if (!storedBooks) return;
+
+      const allBooks = JSON.parse(storedBooks);
+
+      if (search === '') {
+        // 搜索框为空，显示所有绘本
+        setBooks(allBooks);
+      } else {
+        // 搜索过滤
+        const filteredBooks = allBooks.filter((book: any) =>
+          book.data.central_idea.toLowerCase().includes(search.toLowerCase())
+        );
+        setBooks(filteredBooks);
+      }
+    } catch (e) {
+      console.error('搜索绘本失败:', e);
+    }
+  };
+  //下载功能
+  const handleDownload = (book: any) => {
+    console.log('下载');
+  };
   //遍历data生成绘本卡片
   const bookCards = books.map((book: any, index: number) => {
     return (
@@ -41,8 +115,8 @@ export default function MyLibraryPage() {
               alt="绘本封面"
               className="max-w-full max-h-full object-contain"
             />
-            <div className="absolute  right-2">
-              <MyLibraryCollect />
+            <div className="absolute top-2 right-2 text-white text-sm bg-orange-500 rounded-md px-2 py-1">
+              {book.data.scenes.length}页
             </div>
           </div>
           <div className="flex flex-col gap-1 mt-2">
@@ -66,11 +140,17 @@ export default function MyLibraryPage() {
             <MyLibraryRead />
             阅读
           </Button>
-          <Button className="flex-1 bg-blue-500 shadow-lg hover:bg-blue-600">
+          <Button
+            className="flex-1 bg-blue-500 shadow-lg hover:bg-blue-600"
+            onClick={() => handleEdit(book)}
+          >
             <MyLibraryEdit />
             编辑
           </Button>
-          <Button className="bg-red-500 shadow-lg hover:bg-red-600 px-3">
+          <Button
+            className="bg-red-500 shadow-lg hover:bg-red-600 px-3"
+            onClick={() => handleDelete(book)}
+          >
             <MyLibraryDelete />
           </Button>
         </div>
@@ -100,13 +180,20 @@ export default function MyLibraryPage() {
                 type="text"
                 placeholder="搜索绘本..."
                 className="border-2 border-yellow-200 rounded-md p-2 pl-8 shadow-lg"
+                onChange={(e) => handleSearch(e.target.value)}
               />
             </div>
-            <Button className="bg-yellow-100 text-orange-500 shadow-lg">
-              <MyLibraryScreen />
-              筛选
+            <Button
+              className="bg-yellow-100 text-orange-500 shadow-lg"
+              onClick={() => handleDownload(books)}
+            >
+              <VerticalAlignBottomOutlined />
+              导出
             </Button>
-            <Button className="bg-orange-500 shadow-lg">
+            <Button
+              className="bg-orange-500 shadow-lg"
+              onClick={() => router.push('/form')}
+            >
               <MyLibraryCreate />
               创建新绘本
             </Button>
@@ -115,24 +202,34 @@ export default function MyLibraryPage() {
       </div>
 
       {/* 绘本卡片列表 */}
-      <div className="grid grid-cols-3 gap-4">{bookCards}</div>
+      {books.length > 0 ? (
+        <div className="grid grid-cols-3 gap-4">{bookCards}</div>
+      ) : searchKeyword ? (
+        <div className="text-center text-orange-500 py-10 border-2 border-orange-200 rounded-md bg-orange-50">
+          🔍 暂无符合关键词「{searchKeyword}」的绘本
+        </div>
+      ) : (
+        <div className="text-center text-orange-500 py-10 border-2 border-orange-200 rounded-md bg-orange-50">
+          📚 暂无绘本，快去创建第一本吧！
+        </div>
+      )}
 
       {/* 状态栏 */}
       <div className="border-4 border-green-300 rounded-md p-4 shadow-lg mt-8 flex justify-around bg-white mb-10">
         <div className="flex flex-col items-center gap-2">
           <MyLibraryPictureTotal />
-          <div className="text-lg text-orange-500">{1}</div>
+          <div className="text-lg text-orange-500">{books.length}</div>
           <div className="text-sm text-orange-500">创作总数</div>
         </div>
         <div className="flex flex-col items-center gap-2">
           <MyLibraryPageTotal />
-          <div className="text-lg text-blue-500">{1}</div>
+          <div className="text-lg text-blue-500">
+            {books.reduce(
+              (acc: number, book: any) => acc + book.data.scenes.length,
+              0
+            )}
+          </div>
           <div className="text-sm text-blue-500">总页数</div>
-        </div>
-        <div className="flex flex-col items-center gap-2">
-          <MyLibraryFavorite />
-          <div className="text-lg text-green-500">{1}</div>
-          <div className="text-sm text-green-500">收藏数</div>
         </div>
         <div className="flex flex-col items-center gap-2">
           <MyLibraryDownload />
