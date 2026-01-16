@@ -27,7 +27,7 @@ export default function ShowPage() {
   const hasStartedImageGeneration = useRef(false);
   const [isEditMode, setIsEditMode] = useState(false); // 是否是编辑模式
   const [editBookId, setEditBookId] = useState<number | null>(null); // 编辑的书籍 ID
-  const { data, loading, run, success } = usePostFormListHooks();
+  const { data, run, success } = usePostFormListHooks();
   const { aiCreactPicture, setAiCreactPicture } = useShowPageStore();
   const {
     storyData,

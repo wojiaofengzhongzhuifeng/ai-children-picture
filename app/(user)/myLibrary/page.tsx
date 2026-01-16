@@ -99,6 +99,10 @@ export default function MyLibraryPage() {
   const handleDownload = (book: any) => {
     console.log('下载');
   };
+  //阅读功能
+  const handleRead = (book: any) => {
+    router.push(`/playbook?bookId=${book.id}`);
+  };
   //遍历data生成绘本卡片
   const bookCards = books.map((book: any, index: number) => {
     return (
@@ -136,7 +140,10 @@ export default function MyLibraryPage() {
         </div>
         {/* 按钮区 */}
         <div className="flex gap-2 justify-between">
-          <Button className="flex-1 bg-orange-500 shadow-lg hover:bg-orange-600">
+          <Button
+            className="flex-1 bg-orange-500 shadow-lg hover:bg-orange-600"
+            onClick={() => handleRead(book)}
+          >
             <MyLibraryRead />
             阅读
           </Button>
