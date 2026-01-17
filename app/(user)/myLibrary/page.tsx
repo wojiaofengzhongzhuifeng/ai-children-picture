@@ -44,9 +44,28 @@ export default function MyLibraryPage() {
   //删除功能
   const handleDelete = (book: any) => {
     try {
-      const newBooks = books.filter((item: any) => item.id !== book.id);
-      setBooks(newBooks);
+      // 从 localStorage 读取完整的书籍列表
+      const storedBooks = localStorage.getItem('myLibrary');
+      if (!storedBooks) return;
+
+      const allBooks = JSON.parse(storedBooks);
+      // 从完整列表中删除指定书籍
+      const newBooks = allBooks.filter((item: any) => item.id !== book.id);
+
+      // 保存更新后的完整列表
       localStorage.setItem('myLibrary', JSON.stringify(newBooks));
+
+      // 如果当前有搜索关键词，需要在删除后重新执行搜索
+      if (searchKeyword) {
+        const filteredBooks = newBooks.filter((item: any) =>
+          item.data.central_idea
+            .toLowerCase()
+            .includes(searchKeyword.toLowerCase())
+        );
+        setBooks(filteredBooks);
+      } else {
+        setBooks(newBooks);
+      }
     } catch (e) {
       console.error('删除绘本失败:', e);
       window.alert('删除绘本失败');
@@ -103,6 +122,46 @@ export default function MyLibraryPage() {
   const handleRead = (book: any) => {
     router.push(`/playbook?bookId=${book.id}`);
   };
+
+  //处理主题翻译问题
+  const handleLabelTranslation = (label: string) => {
+    let theme = '';
+    let style = '';
+    let age = '';
+    if (label === 'cognitive_learning') {
+      theme = '认知学习';
+    } else if (label === 'emotional_education') {
+      theme = '情感教育';
+    } else if (label === 'social_behavior') {
+      theme = '社会行为';
+    } else if (label === 'natural_science') {
+      theme = '自然科学';
+    } else if (label === 'fantasy_adventure') {
+      theme = '奇幻冒险';
+    } else if (label === 'adventure_exploration') {
+      theme = '冒险探索';
+    }
+    if (label === 'watercolor') {
+      style = '水彩画风格';
+    } else if (label === 'crayon') {
+      style = '蜡笔画风格';
+    } else if (label === 'cartoon') {
+      style = '卡通动画风格';
+    } else if (label === 'clay_3d') {
+      style = '3D黏土风格';
+    } else if (label === 'paper_cut') {
+      style = '剪纸拼贴风格';
+    }
+    if (label === 'infant') {
+      age = '0-2岁婴幼儿';
+    } else if (label === 'preschool') {
+      age = '3-6岁学龄前儿童';
+    } else if (label === 'early_elementary') {
+      age = '6-8岁小学低年级';
+    }
+    return { theme, style, age };
+  };
+
   //遍历data生成绘本卡片
   const bookCards = books.map((book: any, index: number) => {
     return (
@@ -128,13 +187,14 @@ export default function MyLibraryPage() {
               {book.data.central_idea}
             </div>
             <div className="text-sm text-orange-500">
-              年龄段：{book.data.child_age}
+              年龄段：{handleLabelTranslation(book.data.child_age).age}
             </div>
             <div className="text-sm text-orange-500">
-              风格：{book.data.illustration_style_label}
+              风格：
+              {handleLabelTranslation(book.data.illustration_style_label).style}
             </div>
             <div className="text-sm text-orange-500 line-clamp-1">
-              主题：{book.data.themes}
+              主题：{handleLabelTranslation(book.data.themes[0]).theme}
             </div>
           </div>
         </div>
@@ -191,14 +251,14 @@ export default function MyLibraryPage() {
               />
             </div>
             <Button
-              className="bg-yellow-100 text-orange-500 shadow-lg"
+              className="bg-orange-500 shadow-lg hover:bg-orange-600"
               onClick={() => handleDownload(books)}
             >
               <VerticalAlignBottomOutlined />
               导出
             </Button>
             <Button
-              className="bg-orange-500 shadow-lg"
+              className="bg-orange-500 shadow-lg hover:bg-orange-600"
               onClick={() => router.push('/form')}
             >
               <MyLibraryCreate />
@@ -216,7 +276,7 @@ export default function MyLibraryPage() {
           🔍 暂无符合关键词「{searchKeyword}」的绘本
         </div>
       ) : (
-        <div className="text-center text-orange-500 py-10 border-2 border-orange-200 rounded-md bg-orange-50">
+        <div className="text-center text-orange-500 py-50 border-2 border-orange-200 rounded-md bg-orange-50 ">
           📚 暂无绘本，快去创建第一本吧！
         </div>
       )}
