@@ -12,7 +12,7 @@
     "prepare": "husky"
   },
   "dependencies": {
-    "@ant-design/icons": "6.x",
+    "@ant-design/icons": "^6.1.0",
     "@ant-design/nextjs-registry": "^1.2.0",
     "@google/genai": "^1.33.0",
     "@hookform/resolvers": "^5.2.2",

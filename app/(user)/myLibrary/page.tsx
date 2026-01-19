@@ -22,6 +22,7 @@ export default function MyLibraryPage() {
   const [searchKeyword, setSearchKeyword] = useState(''); // 搜索关键词
   const [isExportMode, setIsExportMode] = useState(false); // 是否处于导出模式
   const [selectedBooks, setSelectedBooks] = useState<string[]>([]); // 选中的书籍ID
+  const [exportCount, setExportCount] = useState(0);
   console.log(`books`, books);
   useEffect(() => {
     try {
@@ -395,7 +396,10 @@ export default function MyLibraryPage() {
                 </Button>
                 <Button
                   className="bg-green-500 shadow-lg hover:bg-green-600"
-                  onClick={handleGeneratePDF}
+                  onClick={() => {
+                    handleGeneratePDF();
+                    setExportCount(exportCount + selectedBooks.length);
+                  }}
                   disabled={selectedBooks.length === 0}
                 >
                   ✓ 确认导出
@@ -444,7 +448,7 @@ export default function MyLibraryPage() {
         </div>
         <div className="flex flex-col items-center gap-2">
           <MyLibraryDownload />
-          <div className="text-lg text-purple-500">{1}</div>
+          <div className="text-lg text-purple-500">{exportCount}</div>
           <div className="text-sm text-purple-500">导出次数</div>
         </div>
       </div>
