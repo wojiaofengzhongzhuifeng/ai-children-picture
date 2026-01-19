@@ -1,5 +1,4 @@
 'use client';
-
 import { useEffect, useState } from 'react';
 import { useMyLibraryStore } from './_store';
 import { Button } from '@/components/ui/button';
@@ -15,10 +14,14 @@ import {
 } from './icon';
 import { useRouter } from 'next/navigation';
 import { VerticalAlignBottomOutlined } from '@ant-design/icons';
+import { exportBooksToPDF } from './ExprotBooks';
+
 export default function MyLibraryPage() {
   const router = useRouter();
   const { books, setBooks } = useMyLibraryStore();
   const [searchKeyword, setSearchKeyword] = useState(''); // 搜索关键词
+  const [isExportMode, setIsExportMode] = useState(false); // 是否处于导出模式
+  const [selectedBooks, setSelectedBooks] = useState<string[]>([]); // 选中的书籍ID
   console.log(`books`, books);
   useEffect(() => {
     try {
@@ -115,8 +118,72 @@ export default function MyLibraryPage() {
     }
   };
   //下载功能
-  const handleDownload = (book: any) => {
-    console.log('下载');
+  const handleSelectBook = (bookId: string) => {
+    if (selectedBooks.includes(bookId)) {
+      setSelectedBooks(selectedBooks.filter((id) => id !== bookId));
+    } else {
+      setSelectedBooks([...selectedBooks, bookId]);
+    }
+  };
+
+  // 切换导出模式
+  const handleExport = () => {
+    setIsExportMode(!isExportMode);
+    if (isExportMode) {
+      // 如果退出导出模式，清空选择
+      setSelectedBooks([]);
+    }
+  };
+  // 添加全选功能
+  const handleSelectAll = () => {
+    setSelectedBooks(books.map((book: any) => book.id));
+  };
+
+  // 添加清空选择功能
+  const handleClearSelection = () => {
+    setSelectedBooks([]);
+  };
+
+  // 生成PDF的函数
+  const handleGeneratePDF = async () => {
+    if (selectedBooks.length === 0) {
+      alert('请至少选择一本绘本');
+      return;
+    }
+
+    try {
+      // 确认操作
+      const isConfirm = window.confirm(
+        `确定要导出 ${selectedBooks.length} 本绘本吗？\n生成可能需要一些时间，请耐心等待。`
+      );
+
+      if (!isConfirm) return;
+
+      // 筛选选中的书籍
+      const booksToExport = books.filter((book: any) =>
+        selectedBooks.includes(book.id)
+      );
+
+      console.log('准备导出的绘本:', booksToExport);
+
+      // 调用导出模块
+      const success = await exportBooksToPDF(
+        booksToExport,
+        (current, total) => {
+          console.log(`处理进度: ${current}/${total}`);
+        }
+      );
+
+      if (success) {
+        alert('PDF生成成功！');
+        // 退出导出模式
+        setIsExportMode(false);
+        setSelectedBooks([]);
+      }
+    } catch (error) {
+      console.error('PDF生成失败:', error);
+      alert('PDF生成失败，请重试');
+    }
   };
   //阅读功能
   const handleRead = (book: any) => {
@@ -164,11 +231,37 @@ export default function MyLibraryPage() {
 
   //遍历data生成绘本卡片
   const bookCards = books.map((book: any, index: number) => {
+    const isSelected = selectedBooks.includes(book.id);
+
     return (
       <div
         key={book.id || index}
-        className="border-2 border-orange-300 rounded-lg p-4 bg-white hover:shadow-xl hover:border-orange-400 transition-all shadow-lg"
+        className={`border-2 rounded-lg p-4 bg-white hover:shadow-xl transition-all shadow-lg relative ${
+          isExportMode ? 'cursor-pointer' : ''
+        } ${
+          isSelected
+            ? 'border-blue-500 border-4'
+            : 'border-orange-300 hover:border-orange-400'
+        }`}
+        onClick={() => {
+          if (isExportMode) {
+            handleSelectBook(book.id);
+          }
+        }}
       >
+        {/* 左上角勾选框 - 仅在导出模式下显示 */}
+        {isExportMode && (
+          <div className="absolute top-2 left-2 z-10">
+            <input
+              type="checkbox"
+              checked={isSelected}
+              onChange={() => handleSelectBook(book.id)}
+              className="w-5 h-5 cursor-pointer accent-blue-500"
+              onClick={(e) => e.stopPropagation()}
+            />
+          </div>
+        )}
+
         <div className="flex flex-col gap-2 border-b-2 border-orange-100 mb-4 pb-4">
           <div className="w-full h-40 bg-orange-50 rounded-md flex items-center justify-center relative">
             <img
@@ -198,25 +291,37 @@ export default function MyLibraryPage() {
             </div>
           </div>
         </div>
-        {/* 按钮区 */}
+        {/* 按钮区 - 导出模式下禁用 */}
         <div className="flex gap-2 justify-between">
           <Button
-            className="flex-1 bg-orange-500 shadow-lg hover:bg-orange-600"
-            onClick={() => handleRead(book)}
+            className="flex-1 bg-orange-500 shadow-lg hover:bg-orange-600 disabled:opacity-50 disabled:cursor-not-allowed"
+            onClick={(e: React.MouseEvent) => {
+              e.stopPropagation();
+              if (!isExportMode) handleRead(book);
+            }}
+            disabled={isExportMode}
           >
             <MyLibraryRead />
             阅读
           </Button>
           <Button
-            className="flex-1 bg-blue-500 shadow-lg hover:bg-blue-600"
-            onClick={() => handleEdit(book)}
+            className="flex-1 bg-blue-500 shadow-lg hover:bg-blue-600 disabled:opacity-50 disabled:cursor-not-allowed"
+            onClick={(e: React.MouseEvent) => {
+              e.stopPropagation();
+              if (!isExportMode) handleEdit(book);
+            }}
+            disabled={isExportMode}
           >
             <MyLibraryEdit />
             编辑
           </Button>
           <Button
-            className="bg-red-500 shadow-lg hover:bg-red-600 px-3"
-            onClick={() => handleDelete(book)}
+            className="bg-red-500 shadow-lg hover:bg-red-600 px-3 disabled:opacity-50 disabled:cursor-not-allowed"
+            onClick={(e: React.MouseEvent) => {
+              e.stopPropagation();
+              if (!isExportMode) handleDelete(book);
+            }}
+            disabled={isExportMode}
           >
             <MyLibraryDelete />
           </Button>
@@ -239,31 +344,70 @@ export default function MyLibraryPage() {
             </div>
           </div>
           <div className="flex gap-2 items-center">
-            <div className="relative">
-              <span className="absolute left-2 top-1/2 -translate-y-1/2">
-                <MyLibrarySearch />
-              </span>
-              <input
-                type="text"
-                placeholder="搜索绘本..."
-                className="border-2 border-yellow-200 rounded-md p-2 pl-8 shadow-lg"
-                onChange={(e) => handleSearch(e.target.value)}
-              />
-            </div>
-            <Button
-              className="bg-orange-500 shadow-lg hover:bg-orange-600"
-              onClick={() => handleDownload(books)}
-            >
-              <VerticalAlignBottomOutlined />
-              导出
-            </Button>
-            <Button
-              className="bg-orange-500 shadow-lg hover:bg-orange-600"
-              onClick={() => router.push('/form')}
-            >
-              <MyLibraryCreate />
-              创建新绘本
-            </Button>
+            {/* 非导出模式：显示搜索框和常规按钮 */}
+            {!isExportMode && (
+              <>
+                <div className="relative">
+                  <span className="absolute left-2 top-1/2 -translate-y-1/2">
+                    <MyLibrarySearch />
+                  </span>
+                  <input
+                    type="text"
+                    placeholder="搜索绘本..."
+                    className="border-2 border-yellow-200 rounded-md p-2 pl-8 shadow-lg"
+                    onChange={(e) => handleSearch(e.target.value)}
+                  />
+                </div>
+                <Button
+                  className="bg-orange-500 shadow-lg hover:bg-orange-600"
+                  onClick={handleExport}
+                >
+                  <VerticalAlignBottomOutlined />
+                  导出
+                </Button>
+                <Button
+                  className="bg-orange-500 shadow-lg hover:bg-orange-600"
+                  onClick={() => router.push('/form')}
+                >
+                  <MyLibraryCreate />
+                  创建新绘本
+                </Button>
+              </>
+            )}
+
+            {/* 导出模式：显示选择控制按钮 */}
+            {isExportMode && (
+              <>
+                <span className="text-orange-500 font-bold">
+                  已选择 {selectedBooks.length} 本绘本
+                </span>
+                <Button
+                  className="bg-blue-500 shadow-lg hover:bg-blue-600"
+                  onClick={handleSelectAll}
+                >
+                  全选
+                </Button>
+                <Button
+                  className="bg-gray-500 shadow-lg hover:bg-gray-600"
+                  onClick={handleClearSelection}
+                >
+                  清空
+                </Button>
+                <Button
+                  className="bg-green-500 shadow-lg hover:bg-green-600"
+                  onClick={handleGeneratePDF}
+                  disabled={selectedBooks.length === 0}
+                >
+                  ✓ 确认导出
+                </Button>
+                <Button
+                  className="bg-red-500 shadow-lg hover:bg-red-600"
+                  onClick={handleExport}
+                >
+                  取消
+                </Button>
+              </>
+            )}
           </div>
         </div>
       </div>
