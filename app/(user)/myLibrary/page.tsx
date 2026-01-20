@@ -22,10 +22,14 @@ export default function MyLibraryPage() {
   const [searchKeyword, setSearchKeyword] = useState(''); // 搜索关键词
   const [isExportMode, setIsExportMode] = useState(false); // 是否处于导出模式
   const [selectedBooks, setSelectedBooks] = useState<string[]>([]); // 选中的书籍ID
-  const [exportCount, setExportCount] = useState(0);
+  const [exportCount, setExportCount] = useState(0); // 导出次数
+
   console.log(`books`, books);
+
+  // 初始化：加载绘本数据和导出次数
   useEffect(() => {
     try {
+      // 加载绘本数据
       const storedBooks = localStorage.getItem('myLibrary');
       if (storedBooks) {
         const parsed = JSON.parse(storedBooks);
@@ -37,6 +41,12 @@ export default function MyLibraryPage() {
           localStorage.removeItem('myLibrary');
           setBooks([]);
         }
+      }
+
+      // 加载导出次数
+      const storedExportCount = localStorage.getItem('exportCount');
+      if (storedExportCount) {
+        setExportCount(parseInt(storedExportCount, 10) || 0);
       }
     } catch (e) {
       // JSON 解析失败，清除损坏的数据
@@ -176,7 +186,13 @@ export default function MyLibraryPage() {
       );
 
       if (success) {
+        // 更新导出次数
+        const newExportCount = exportCount + 1;
+        setExportCount(newExportCount);
+        localStorage.setItem('exportCount', newExportCount.toString());
+
         alert('PDF生成成功！');
+
         // 退出导出模式
         setIsExportMode(false);
         setSelectedBooks([]);
@@ -396,10 +412,7 @@ export default function MyLibraryPage() {
                 </Button>
                 <Button
                   className="bg-green-500 shadow-lg hover:bg-green-600"
-                  onClick={() => {
-                    handleGeneratePDF();
-                    setExportCount(exportCount + selectedBooks.length);
-                  }}
+                  onClick={handleGeneratePDF}
                   disabled={selectedBooks.length === 0}
                 >
                   ✓ 确认导出
