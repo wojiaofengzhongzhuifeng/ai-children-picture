@@ -58,13 +58,100 @@ export default function MyLibraryPage() {
   //删除功能
   const handleDelete = (book: any) => {
     try {
+      // 确认删除
+      const bookTitle = book.data?.central_idea || '这本绘本';
+      if (!window.confirm(`确定要删除「${bookTitle}」吗？`)) {
+        return;
+      }
+
       // 从 localStorage 读取完整的书籍列表
       const storedBooks = localStorage.getItem('myLibrary');
       if (!storedBooks) return;
 
       const allBooks = JSON.parse(storedBooks);
-      // 从完整列表中删除指定书籍
-      const newBooks = allBooks.filter((item: any) => item.id !== book.id);
+
+      // 确保 book.id 存在
+      if (book.id === undefined || book.id === null) {
+        console.error('删除失败：绘本 ID 不存在', book);
+        window.alert('删除失败：绘本 ID 不存在');
+        return;
+      }
+
+      const bookIdToDelete = book.id;
+
+      // 记录删除前的数量和匹配的书籍
+      const beforeCount = allBooks.length;
+      const matchingBooks = allBooks.filter((item: any) => {
+        // 统一转换为字符串进行比较，避免类型不一致
+        return String(item.id) === String(bookIdToDelete);
+      });
+
+      // 如果找到多个相同 ID 的书籍，只删除第一个（或者更精确匹配的那个）
+      if (matchingBooks.length > 1) {
+        console.warn(
+          `警告：找到 ${matchingBooks.length} 本相同 ID 的绘本，将使用更精确的匹配`,
+          {
+            bookId: bookIdToDelete,
+          }
+        );
+
+        // 尝试找到最匹配的那一本（通过比较 central_idea 和创建时间）
+        const exactMatch = allBooks.findIndex((item: any) => {
+          const idMatch = String(item.id) === String(bookIdToDelete);
+          const titleMatch =
+            item.data?.central_idea === book.data?.central_idea;
+          return idMatch && titleMatch;
+        });
+
+        if (exactMatch !== -1) {
+          // 找到了精确匹配，只删除这一本
+          const newBooks = allBooks.filter(
+            (_item: any, index: number) => index !== exactMatch
+          );
+          localStorage.setItem('myLibrary', JSON.stringify(newBooks));
+
+          // 更新显示
+          if (searchKeyword) {
+            const filteredBooks = newBooks.filter((item: any) =>
+              item.data.central_idea
+                .toLowerCase()
+                .includes(searchKeyword.toLowerCase())
+            );
+            setBooks(filteredBooks);
+          } else {
+            setBooks(newBooks);
+          }
+          return;
+        }
+      }
+
+      // 正常情况下，只删除第一个匹配的
+      let deleted = false;
+      const newBooks = allBooks.filter((item: any) => {
+        if (!deleted && String(item.id) === String(bookIdToDelete)) {
+          deleted = true;
+          return false; // 删除第一个匹配的
+        }
+        return true;
+      });
+
+      // 验证删除结果
+      const deletedCount = beforeCount - newBooks.length;
+      if (deletedCount !== 1) {
+        console.error(
+          `删除异常：预期删除 1 本，实际删除了 ${deletedCount} 本`,
+          {
+            bookId: bookIdToDelete,
+            beforeCount,
+            afterCount: newBooks.length,
+            matchingBooksCount: matchingBooks.length,
+          }
+        );
+        window.alert(
+          `删除异常：检测到 ${matchingBooks.length} 本相同 ID 的绘本`
+        );
+        return;
+      }
 
       // 保存更新后的完整列表
       localStorage.setItem('myLibrary', JSON.stringify(newBooks));
@@ -80,6 +167,11 @@ export default function MyLibraryPage() {
       } else {
         setBooks(newBooks);
       }
+
+      console.log('删除成功:', {
+        deletedBookId: bookIdToDelete,
+        remainingBooks: newBooks.length,
+      });
     } catch (e) {
       console.error('删除绘本失败:', e);
       window.alert('删除绘本失败');

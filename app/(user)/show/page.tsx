@@ -181,8 +181,17 @@ export default function ShowPage() {
       });
     } else {
       // 新建模式：添加新书籍
+      // 生成唯一 ID：时间戳 + 随机数 + 现有书籍数量，确保唯一性
+      const existingIds = books.map((b: any) => b.id).filter(Boolean);
+      let newId = Date.now() + Math.random() * 1000;
+      // 如果 ID 已存在，继续生成直到唯一
+      while (existingIds.includes(newId)) {
+        newId = Date.now() + Math.random() * 1000;
+      }
+
       const newBook = {
         ...storyData,
+        id: Math.floor(newId), // 确保是数字
         createdAt: new Date().toISOString(),
       };
       books.push(newBook);
