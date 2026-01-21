@@ -40,7 +40,7 @@ function getMockResponse(
     imageUrl: imageUrl,
     originalUrl: `https://mock-zhipu-url.com${imageUrl}`,
     storagePath: imageUrl.replace('/images/', 'images/'),
-    model: 'cogview-4',
+    model: 'glm-image',
     generationTime: Math.floor(Math.random() * 3000) + 2000, // 随机 2-5 秒
     metadata: {
       prompt: prompt,

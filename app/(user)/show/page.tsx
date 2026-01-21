@@ -109,7 +109,7 @@ export default function ShowPage() {
             try {
               const response = await postAiCreactPicture({
                 prompt: prompt,
-                model: 'dall-e-3',
+                model: 'glm-image',
                 size: '512x512',
                 sceneIndex: index,
               });
@@ -152,12 +152,51 @@ export default function ShowPage() {
     }
   }, [bookData, data]);
 
-  if (!bookData) {
-    return <div>加载中...</div>;
+  // Loading 组件
+  const LoadingScreen = ({ message = '加载中...' }: { message?: string }) => (
+    <div className="flex items-center justify-center h-screen bg-gradient-to-br from-orange-50 to-yellow-50">
+      <div className="text-center">
+        <div className="relative w-20 h-20 mx-auto mb-6">
+          <div className="absolute inset-0 border-4 border-orange-200 rounded-full"></div>
+          <div className="absolute inset-0 border-4 border-orange-500 rounded-full border-t-transparent animate-spin"></div>
+        </div>
+        <div className="text-orange-600 text-xl font-semibold">{message}</div>
+        <div className="text-orange-400 text-sm mt-2">请稍候...</div>
+      </div>
+    </div>
+  );
+
+  // 正在生成图片的状态（优先级最高）
+  if (isGeneratingImages) {
+    return <LoadingScreen message="正在生成图片，请稍候..." />;
   }
 
-  if (isGeneratingImages) {
-    return <div>正在生成图片，请稍候...</div>;
+  // 如果没有 payload，显示加载
+  if (!payload) {
+    return <LoadingScreen message="正在加载页面..." />;
+  }
+
+  // 如果还没有解析 bookData，显示加载
+  if (!bookData) {
+    return <LoadingScreen message="正在解析数据..." />;
+  }
+
+  // 编辑模式下：如果还没有 storyData，显示加载
+  if (isEditMode && !storyData) {
+    return <LoadingScreen message="正在加载绘本数据..." />;
+  }
+
+  // 新建模式下：如果还没有 storyData，显示加载
+  if (!isEditMode && !storyData) {
+    return <LoadingScreen message="正在生成绘本内容..." />;
+  }
+
+  // 如果 storyData 存在但没有场景数据，显示加载
+  if (
+    storyData &&
+    (!storyData.data.scenes || storyData.data.scenes.length === 0)
+  ) {
+    return <LoadingScreen message="正在准备场景数据..." />;
   }
 
   const handleSave = () => {
@@ -350,7 +389,7 @@ export default function ShowPage() {
                 onClick={() => {
                   postAiCreactPictureHooks.run({
                     prompt: currentScene?.img_text_prompt || '',
-                    model: 'dall-e-3',
+                    model: 'glm-image',
                     size: '512x512',
                   });
                 }}
@@ -372,7 +411,7 @@ export default function ShowPage() {
                 onClick={() => {
                   postAiCreactPictureHooks.run({
                     prompt: currentScene?.text || '',
-                    model: 'dall-e-3',
+                    model: 'glm-image',
                     size: '512x512',
                   });
                 }}
