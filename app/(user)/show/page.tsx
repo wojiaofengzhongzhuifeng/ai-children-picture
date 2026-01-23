@@ -45,8 +45,26 @@ export default function ShowPage() {
   useEffect(() => {
     if (!payload) return;
 
+    // 每次携带 payload 进入 /show，都认为是一次「全新的生成 / 编辑会话」
+    // 先把上一次的全局状态清空，避免看到旧绘本内容
+    hasRunRef.current = false;
+    hasStartedImageGeneration.current = false;
+    setIsGeneratingImages(false);
+    setStoryData(null);
+    setAiCreactPicture([]);
+    setIsEditMode(false);
+    setEditBookId(null);
+    setPageIndex(0);
+
+    // 调试：打印原始 payload 字符串
+    console.log('ShowPage - 原始 payload 查询参数:', payload);
+
     try {
-      const parsed = JSON.parse(decodeURIComponent(payload));
+      const decoded = decodeURIComponent(payload);
+      console.log('ShowPage - 解码后的 payload 字符串:', decoded);
+
+      const parsed = JSON.parse(decoded);
+      console.log('ShowPage - 解析后的 bookData 对象:', parsed);
       setBookData(parsed);
 
       // 检测是否是编辑模式（有 bookId 和 scenes）
