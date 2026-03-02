@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Badge } from '@/components/ui/badge';
+// import { Badge } from '@/components/ui/badge';
 import { Image, Settings, History, Heart } from 'lucide-react';
 import { Image as ImageType, Generation } from '@/lib';
 import { imageRepository, generationRepository, authService } from '@/lib';
@@ -17,42 +17,42 @@ export default function MyPage() {
   const [userGenerations, setUserGenerations] = useState<Generation[]>([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    const fetchUserData = async () => {
-      try {
-        const currentUser = await authService.getCurrentUser();
-        if (!currentUser) {
-          window.location.href = '/auth/login';
-          return;
-        }
+  // useEffect(() => {
+  //   const fetchUserData = async () => {
+  //     try {
+  //       const currentUser = await authService.getCurrentUser();
+  //       if (!currentUser) {
+  //         window.location.href = '/auth/login';
+  //         return;
+  //       }
 
-        setUser(currentUser);
+  //       setUser(currentUser);
 
-        // 获取用户图片
-        const images = await imageRepository.findAll({
-          userId: currentUser.id,
-        });
-        setUserImages(images);
+  //       // 获取用户图片
+  //       const images = await imageRepository.findAll({
+  //         userId: currentUser.id,
+  //       });
+  //       setUserImages(images);
 
-        // 获取用户生成记录
-        const generations = await generationRepository.findAll({
-          userId: currentUser.id,
-        });
-        setUserGenerations(generations);
-      } catch (error) {
-        console.error('获取用户数据失败:', error);
-        toast({
-          title: '获取失败',
-          description: '无法加载用户数据，请稍后重试',
-          variant: 'destructive',
-        });
-      } finally {
-        setLoading(false);
-      }
-    };
+  //       // 获取用户生成记录
+  //       const generations = await generationRepository.findAll({
+  //         userId: currentUser.id,
+  //       });
+  //       setUserGenerations(generations);
+  //     } catch (error) {
+  //       console.error('获取用户数据失败:', error);
+  //       toast({
+  //         title: '获取失败',
+  //         description: '无法加载用户数据，请稍后重试',
+  //         variant: 'destructive',
+  //       });
+  //     } finally {
+  //       setLoading(false);
+  //     }
+  //   };
 
-    fetchUserData();
-  }, []);
+  //   fetchUserData();
+  // }, []);
 
   if (loading) {
     return (
@@ -101,7 +101,7 @@ export default function MyPage() {
             </h1>
             <p className="text-muted-foreground">{user.email}</p>
             <div className="flex items-center mt-2 space-x-2">
-              <Badge
+              {/* <Badge
                 variant={
                   user.user_metadata?.role === 'admin' ? 'default' : 'secondary'
                 }
@@ -110,7 +110,7 @@ export default function MyPage() {
               </Badge>
               <Badge variant="outline">
                 注册于 {new Date(user.created_at).toLocaleDateString()}
-              </Badge>
+              </Badge> */}
             </div>
           </div>
         </div>
@@ -185,11 +185,11 @@ export default function MyPage() {
                         className="w-full h-full object-cover"
                       />
                       <div className="absolute top-2 right-2">
-                        <Badge
+                        {/* <Badge
                           variant={image.is_public ? 'default' : 'secondary'}
                         >
                           {image.is_public ? '公开' : '私有'}
-                        </Badge>
+                        </Badge> */}
                       </div>
                     </div>
                     <CardContent className="p-4">

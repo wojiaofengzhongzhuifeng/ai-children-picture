@@ -249,7 +249,7 @@ export async function POST(request: NextRequest) {
 - 中心思想：${central_idea || '（请根据故事提炼）'}
 
 【输出要求】
-生成 8-12 个分镜场景，每个场景包含：
+生成 3 个分镜场景，每个场景包含：
 
 1. **text**（绘本文字）
    - 给孩子阅读的故事文字

@@ -120,15 +120,19 @@ export default function ShowPage() {
       hasStartedImageGeneration.current = true;
       setIsGeneratingImages(true);
 
-      // 使用 forEach 带 index，并直接调用 API
-      const promises = aiCreactPicture.map(
-        async (prompt: string | null, index: number) => {
+      // 串行请求：逐个生成图片，避免并发请求导致API限制
+      (async () => {
+        for (let index = 0; index < aiCreactPicture.length; index++) {
+          const prompt = aiCreactPicture[index];
           if (prompt) {
             try {
+              console.log(
+                `正在生成第 ${index + 1}/${aiCreactPicture.length} 张图片...`
+              );
               const response = await postAiCreactPicture({
                 prompt: prompt,
                 model: 'glm-image',
-                size: '512x512',
+                size: '1280x1280',
                 sceneIndex: index,
               });
 
@@ -136,16 +140,16 @@ export default function ShowPage() {
               if (response.success && response.data) {
                 const imageUrl = response.data.imageUrl;
                 updateSceneImage(index, imageUrl);
+                console.log(`第 ${index + 1} 张图片生成成功`);
               }
             } catch (error) {
               console.error(`场景 ${index} 图片生成失败:`, error);
             }
           }
         }
-      );
-      Promise.all(promises).then(() => {
         setIsGeneratingImages(false);
-      });
+        console.log('所有图片生成完成');
+      })();
     }
   }, [aiCreactPicture, updateSceneImage]);
 
