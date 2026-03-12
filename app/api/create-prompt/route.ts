@@ -122,10 +122,10 @@ export async function POST(request: NextRequest) {
       typeof process.env.USE_MOCK_DATA
     );
     // 检查是否使用 Mock 数据（忽略大小写和空格）
-    if (process.env.USE_MOCK_DATA?.toLowerCase().trim() === 'true') {
-      console.log('使用 Mock 数据返回测试响应');
-      return NextResponse.json(MOCK_RESPONSE);
-    }
+    // if (process.env.USE_MOCK_DATA?.toLowerCase().trim() === 'true') {
+    //   console.log('使用 Mock 数据返回测试响应');
+    //   return NextResponse.json(MOCK_RESPONSE);
+    // }
 
     // 1. 解析请求参数
     const body: CreatePromptRequest = await request.json();
@@ -249,7 +249,7 @@ export async function POST(request: NextRequest) {
 - 中心思想：${central_idea || '（请根据故事提炼）'}
 
 【输出要求】
-生成 8-12 个分镜场景，每个场景包含：
+生成 3 个分镜场景，每个场景包含：
 
 1. **text**（绘本文字）
    - 给孩子阅读的故事文字

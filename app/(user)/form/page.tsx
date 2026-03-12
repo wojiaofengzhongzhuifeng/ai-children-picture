@@ -44,8 +44,19 @@ export default function FormPage() {
             selectedThemes={selectedThemes}
             onThemesChange={setSelectedThemes}
           />
-          <StoryOverview value={storyOverview} onChange={setStoryOverview} />
-          <MainIdea value={centralIdea} onChange={setCentralIdea} />
+          <StoryOverview
+            value={storyOverview}
+            onChange={setStoryOverview}
+            childAge={selectedAge ? ageMap[selectedAge] : null}
+            themes={selectedThemes.map((t) => themeMap[t])}
+          />
+          <MainIdea
+            value={centralIdea}
+            onChange={setCentralIdea}
+            storyOverview={storyOverview}
+            childAge={selectedAge ? ageMap[selectedAge] : null}
+            themes={selectedThemes.map((t) => themeMap[t])}
+          />
           <CreateButton onSubmit={getFormData} />
         </FormCard>
       </PageWrapper>

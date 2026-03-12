@@ -27,8 +27,12 @@ export default function CreateButton({ onSubmit }: CreateButtonProps) {
   const handleCreate = async () => {
     const formData = onSubmit(); // 这里就是你现在的 FormData（child_age 等）
 
+    // 调试：打印当前要生成绘本时的表单数据
+    console.log('CreateButton - 即将生成绘本的表单数据:', formData);
+
     // 把整份表单对象序列化并编码
     const payload = encodeURIComponent(JSON.stringify(formData));
+    console.log('CreateButton - 生成的 payload 字符串:', payload);
 
     // 用 query 传参
     router.push(`/show?payload=${payload}`);

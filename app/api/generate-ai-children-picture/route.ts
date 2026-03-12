@@ -40,7 +40,7 @@ function getMockResponse(
     imageUrl: imageUrl,
     originalUrl: `https://mock-zhipu-url.com${imageUrl}`,
     storagePath: imageUrl.replace('/images/', 'images/'),
-    model: 'cogview-4',
+    model: 'glm-image',
     generationTime: Math.floor(Math.random() * 3000) + 2000, // 随机 2-5 秒
     metadata: {
       prompt: prompt,
@@ -60,7 +60,7 @@ export async function POST(request: NextRequest) {
     const { prompt, negativePrompt, model, size, sceneIndex } = body;
 
     // 检查是否使用 Mock 数据（忽略大小写和空格）
-    if (process.env.USE_MOCK_DATA?.toLowerCase().trim() === 'true') {
+    if (process.env.USE_MOCK_DATA?.toLowerCase().trim() === 'false') {
       console.log('使用 Mock 数据返回测试图片');
 
       // Mock 模式下也需要验证 prompt

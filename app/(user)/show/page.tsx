@@ -25,7 +25,9 @@ export default function ShowPage() {
   const [isGeneratingImages, setIsGeneratingImages] = useState(false);
   const hasRunRef = useRef(false);
   const hasStartedImageGeneration = useRef(false);
-  const { data, loading, run, success } = usePostFormListHooks();
+  const [isEditMode, setIsEditMode] = useState(false); // 是否是编辑模式
+  const [editBookId, setEditBookId] = useState<number | null>(null); // 编辑的书籍 ID
+  const { data, run, success } = usePostFormListHooks();
   const { aiCreactPicture, setAiCreactPicture } = useShowPageStore();
   const {
     storyData,
@@ -43,13 +45,53 @@ export default function ShowPage() {
   useEffect(() => {
     if (!payload) return;
 
+    // 每次携带 payload 进入 /show，都认为是一次「全新的生成 / 编辑会话」
+    // 先把上一次的全局状态清空，避免看到旧绘本内容
+    hasRunRef.current = false;
+    hasStartedImageGeneration.current = false;
+    setIsGeneratingImages(false);
+    setStoryData(null);
+    setAiCreactPicture([]);
+    setIsEditMode(false);
+    setEditBookId(null);
+    setPageIndex(0);
+
+    // 调试：打印原始 payload 字符串
+    console.log('ShowPage - 原始 payload 查询参数:', payload);
+
     try {
-      const parsed = JSON.parse(decodeURIComponent(payload));
+      const decoded = decodeURIComponent(payload);
+      console.log('ShowPage - 解码后的 payload 字符串:', decoded);
+
+      const parsed = JSON.parse(decoded);
+      console.log('ShowPage - 解析后的 bookData 对象:', parsed);
       setBookData(parsed);
+
+      // 检测是否是编辑模式（有 bookId 和 scenes）
+      if (parsed.bookId && parsed.scenes) {
+        setIsEditMode(true);
+        setEditBookId(parsed.bookId);
+        hasRunRef.current = true; // 跳过 AI 生成文字
+        hasStartedImageGeneration.current = true; // 跳过 AI 生成图片
+
+        // 直接使用已有的数据
+        setStoryData({
+          id: parsed.bookId,
+          data: {
+            child_age: parsed.child_age,
+            illustration_style_label: parsed.illustration_style,
+            story_overview: parsed.story_overview,
+            central_idea: parsed.central_idea,
+            themes: parsed.themes,
+            usage: { completion_tokens: 0, prompt_tokens: 0, total_tokens: 0 },
+            scenes: parsed.scenes,
+          },
+        });
+      }
     } catch (e) {
       console.error('解析 payload 失败:', e);
     }
-  }, [payload]); // 只依赖 payload 字符串，不依赖整个 searchParams 对象
+  }, [payload, setStoryData]); // 只依赖 payload 字符串，不依赖整个 searchParams 对象
 
   useEffect(() => {
     if (!bookData || hasRunRef.current) return;
@@ -78,15 +120,19 @@ export default function ShowPage() {
       hasStartedImageGeneration.current = true;
       setIsGeneratingImages(true);
 
-      // 使用 forEach 带 index，并直接调用 API
-      const promises = aiCreactPicture.map(
-        async (prompt: string | null, index: number) => {
+      // 串行请求：逐个生成图片，避免并发请求导致API限制
+      (async () => {
+        for (let index = 0; index < aiCreactPicture.length; index++) {
+          const prompt = aiCreactPicture[index];
           if (prompt) {
             try {
+              console.log(
+                `正在生成第 ${index + 1}/${aiCreactPicture.length} 张图片...`
+              );
               const response = await postAiCreactPicture({
                 prompt: prompt,
-                model: 'dall-e-3',
-                size: '512x512',
+                model: 'glm-image',
+                size: '1280x1280',
                 sceneIndex: index,
               });
 
@@ -94,16 +140,16 @@ export default function ShowPage() {
               if (response.success && response.data) {
                 const imageUrl = response.data.imageUrl;
                 updateSceneImage(index, imageUrl);
+                console.log(`第 ${index + 1} 张图片生成成功`);
               }
             } catch (error) {
               console.error(`场景 ${index} 图片生成失败:`, error);
             }
           }
         }
-      );
-      Promise.all(promises).then(() => {
         setIsGeneratingImages(false);
-      });
+        console.log('所有图片生成完成');
+      })();
     }
   }, [aiCreactPicture, updateSceneImage]);
 
@@ -128,24 +174,90 @@ export default function ShowPage() {
     }
   }, [bookData, data]);
 
-  if (!bookData) {
-    return <div>加载中...</div>;
+  // Loading 组件
+  const LoadingScreen = ({ message = '加载中...' }: { message?: string }) => (
+    <div className="flex items-center justify-center h-screen bg-gradient-to-br from-orange-50 to-yellow-50">
+      <div className="text-center">
+        <div className="relative w-20 h-20 mx-auto mb-6">
+          <div className="absolute inset-0 border-4 border-orange-200 rounded-full"></div>
+          <div className="absolute inset-0 border-4 border-orange-500 rounded-full border-t-transparent animate-spin"></div>
+        </div>
+        <div className="text-orange-600 text-xl font-semibold">{message}</div>
+        <div className="text-orange-400 text-sm mt-2">请稍候...</div>
+      </div>
+    </div>
+  );
+
+  // 正在生成图片的状态（优先级最高）
+  if (isGeneratingImages) {
+    return <LoadingScreen message="正在生成图片，请稍候..." />;
   }
 
-  if (isGeneratingImages) {
-    return <div>正在生成图片，请稍候...</div>;
+  // 如果没有 payload，显示加载
+  if (!payload) {
+    return <LoadingScreen message="正在加载页面..." />;
+  }
+
+  // 如果还没有解析 bookData，显示加载
+  if (!bookData) {
+    return <LoadingScreen message="正在解析数据..." />;
+  }
+
+  // 编辑模式下：如果还没有 storyData，显示加载
+  if (isEditMode && !storyData) {
+    return <LoadingScreen message="正在加载绘本数据..." />;
+  }
+
+  // 新建模式下：如果还没有 storyData，显示加载
+  if (!isEditMode && !storyData) {
+    return <LoadingScreen message="正在生成绘本内容..." />;
+  }
+
+  // 如果 storyData 存在但没有场景数据，显示加载
+  if (
+    storyData &&
+    (!storyData.data.scenes || storyData.data.scenes.length === 0)
+  ) {
+    return <LoadingScreen message="正在准备场景数据..." />;
   }
 
   const handleSave = () => {
     if (!storyData) return;
-    // 保存到 localStorage
+
     const savedBooks = localStorage.getItem('myLibrary');
-    const books = savedBooks ? JSON.parse(savedBooks) : [];
-    const newBook = {
-      ...storyData,
-      createdAt: new Date().toISOString(),
-    };
-    books.push(newBook);
+    let books = savedBooks ? JSON.parse(savedBooks) : [];
+
+    if (isEditMode && editBookId) {
+      // 编辑模式：更新原有的书籍
+      books = books.map((book: any) => {
+        if (book.id === editBookId) {
+          return {
+            ...storyData,
+            id: editBookId, // 保持原有 ID
+            updatedAt: new Date().toISOString(),
+            createdAt: book.createdAt, // 保持原有创建时间
+          };
+        }
+        return book;
+      });
+    } else {
+      // 新建模式：添加新书籍
+      // 生成唯一 ID：时间戳 + 随机数 + 现有书籍数量，确保唯一性
+      const existingIds = books.map((b: any) => b.id).filter(Boolean);
+      let newId = Date.now() + Math.random() * 1000;
+      // 如果 ID 已存在，继续生成直到唯一
+      while (existingIds.includes(newId)) {
+        newId = Date.now() + Math.random() * 1000;
+      }
+
+      const newBook = {
+        ...storyData,
+        id: Math.floor(newId), // 确保是数字
+        createdAt: new Date().toISOString(),
+      };
+      books.push(newBook);
+    }
+
     localStorage.setItem('myLibrary', JSON.stringify(books));
     router.push('/myLibrary');
   };
@@ -247,7 +359,7 @@ export default function ShowPage() {
               onClick={() => handleSave()}
             >
               <SaveIcon className="w-4 h-4" />
-              保存
+              {isEditMode ? '保存并返回' : '保存'}
             </button>
           </div>
         </div>
@@ -299,7 +411,7 @@ export default function ShowPage() {
                 onClick={() => {
                   postAiCreactPictureHooks.run({
                     prompt: currentScene?.img_text_prompt || '',
-                    model: 'dall-e-3',
+                    model: 'glm-image',
                     size: '512x512',
                   });
                 }}
@@ -321,7 +433,7 @@ export default function ShowPage() {
                 onClick={() => {
                   postAiCreactPictureHooks.run({
                     prompt: currentScene?.text || '',
-                    model: 'dall-e-3',
+                    model: 'glm-image',
                     size: '512x512',
                   });
                 }}

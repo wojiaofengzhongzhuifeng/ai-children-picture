@@ -56,6 +56,9 @@ export interface ChildhoodAgeProps {
 export interface MainIdeaProps {
   value: string;
   onChange: (value: string) => void;
+  storyOverview?: string;
+  childAge?: string | null;
+  themes?: string[];
 }
 
 export interface PictureStyleProps {
@@ -71,4 +74,6 @@ export interface PictureBookThemeProps {
 export interface StoryOverviewProps {
   value: string;
   onChange: (value: string) => void;
+  childAge?: string | null;
+  themes?: string[];
 }
