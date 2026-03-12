@@ -28,9 +28,7 @@ export default function StartCreate() {
         </div>
       </Section>
       <div className="mt-10 text-center">
-        <CreatePictureSubtitle>
-          🎁 完全免费使用 · 无需信用卡 · 无限创作
-        </CreatePictureSubtitle>
+        <CreatePictureSubtitle>🎁 完全免费使用 无限创作</CreatePictureSubtitle>
       </div>
     </CreatePictureWrapper>
   );
